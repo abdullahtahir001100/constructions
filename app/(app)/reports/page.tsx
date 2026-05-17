@@ -36,9 +36,12 @@ import {
   PieChart as RechartsPie,
   Pie,
   Cell,
+  AreaChart,
+  Area,
 } from 'recharts';
 import { toast } from 'sonner';
-import { mockProjects, mockEmployees, mockLabour, mockPlots } from '@/lib/mock-data';
+import Link from 'next/link';
+import { mockProjects, mockEmployees, mockLabour, mockPlots, mockVendors, mockDepartments, mockDesignations } from '@/lib/mock-data';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -81,6 +84,8 @@ const categoryOptions = [
   { value: 'Labour', label: 'Labour' },
   { value: 'Material', label: 'Material' },
   { value: 'Site', label: 'Site' },
+  { value: 'Vendor', label: 'Vendor' },
+  { value: 'Booking', label: 'Booking' },
 ];
 
 const categoryColorMap: Record<string, string> = {
@@ -90,6 +95,8 @@ const categoryColorMap: Record<string, string> = {
   Labour: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
   Material: 'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300',
   Site: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300',
+  Vendor: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300',
+  Booking: 'bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300',
 };
 
 const reports: ReportDef[] = [
@@ -102,6 +109,12 @@ const reports: ReportDef[] = [
   { id: 'labour-attendance', name: 'Labour Attendance Report', description: 'Daily attendance summary and stats', category: 'Labour', categoryColor: categoryColorMap['Labour'] },
   { id: 'material-stock', name: 'Material Stock Report', description: 'Current inventory levels and low stock alerts', category: 'Material', categoryColor: categoryColorMap['Material'] },
   { id: 'wage-sheet', name: 'Wage Sheet', description: 'Labour wage calculation with overtime and deductions', category: 'Labour', categoryColor: categoryColorMap['Labour'] },
+  { id: 'vendor-payment', name: 'Vendor Payment Report', description: 'Payments to vendors with breakdown and overdue tracking', category: 'Vendor', categoryColor: categoryColorMap['Vendor'] },
+  { id: 'employee-cost', name: 'Employee Cost Report', description: 'Total employee costs with salary, benefits, and deductions breakdown', category: 'Workforce', categoryColor: categoryColorMap['Workforce'] },
+  { id: 'labour-cost-site', name: 'Labour Cost by Site Report', description: 'Labour costs per project/site with man-day analysis', category: 'Labour', categoryColor: categoryColorMap['Labour'] },
+  { id: 'booking-revenue', name: 'Booking Revenue Report', description: 'Revenue from plot bookings with monthly trend', category: 'Booking', categoryColor: categoryColorMap['Booking'] },
+  { id: 'outstanding-payments', name: 'Outstanding Payments Report', description: 'Pending and overdue payments with buyer-wise breakdown', category: 'Financial', categoryColor: categoryColorMap['Financial'] },
+  { id: 'site-profit', name: 'Site-wise Profit Report', description: 'Profit per project with revenue and cost breakdown', category: 'Site', categoryColor: categoryColorMap['Site'] },
 ];
 
 // ---------------------------------------------------------------------------
@@ -170,6 +183,59 @@ const materialStockData = [
   { name: 'Vitrified Tiles', category: 'Finishing', stock: 8000, minStock: 5000, value: 440000, status: 'ok' },
   { name: 'Asian Paints', category: 'Finishing', stock: 150, minStock: 200, value: 48000, status: 'low' },
   { name: 'Plywood 19mm', category: 'Carpentry', stock: 30, minStock: 50, value: 54000, status: 'low' },
+];
+
+// New report mock data
+
+const vendorPaymentData = [
+  { vendor: 'ABC Cement Traders', vendorId: '1', totalPaid: 3200000, pending: 450000, overdue: 0, invoiceCount: 12 },
+  { vendor: 'Steel Mart India', vendorId: '2', totalPaid: 5800000, pending: 1200000, overdue: 350000, invoiceCount: 8 },
+  { vendor: 'Ramesh Electricals', vendorId: '3', totalPaid: 850000, pending: 470000, overdue: 132000, invoiceCount: 6 },
+  { vendor: 'Green Aggregates', vendorId: '4', totalPaid: 1500000, pending: 250000, overdue: 0, invoiceCount: 10 },
+  { vendor: 'BuildMart Supplies', vendorId: '5', totalPaid: 4200000, pending: 800000, overdue: 200000, invoiceCount: 18 },
+  { vendor: 'Tasty Bites Catering', vendorId: '7', totalPaid: 950000, pending: 125000, overdue: 0, invoiceCount: 45 },
+];
+
+const employeeCostData = [
+  { department: 'Engineering', salary: 75000, benefits: 22500, deductions: 19600, headcount: 3 },
+  { department: 'Accounts', salary: 55000, benefits: 16500, deductions: 14300, headcount: 2 },
+  { department: 'Management', salary: 85000, benefits: 25500, deductions: 13000, headcount: 1 },
+  { department: 'HR', salary: 30000, benefits: 9000, deductions: 7800, headcount: 1 },
+  { department: 'Purchase', salary: 24000, benefits: 7200, deductions: 6400, headcount: 1 },
+];
+
+const labourCostSiteData = [
+  { project: 'Sunrise Towers', projectId: '1', labourCost: 450000, manDays: 820, avgDailyWage: 549 },
+  { project: 'Green Valley Phase 2', projectId: '2', labourCost: 380000, manDays: 640, avgDailyWage: 594 },
+  { project: 'Metro Heights', projectId: '3', labourCost: 320000, manDays: 510, avgDailyWage: 627 },
+  { project: 'Lake View Residency', projectId: '4', labourCost: 180000, manDays: 360, avgDailyWage: 500 },
+  { project: 'Royal Enclave', projectId: '5', labourCost: 270000, manDays: 460, avgDailyWage: 587 },
+];
+
+const bookingRevenueData = [
+  { month: 'Jan', bookings: 8, revenue: 2200000, avgValue: 275000, collections: 1800000 },
+  { month: 'Feb', bookings: 12, revenue: 3800000, avgValue: 316667, collections: 3200000 },
+  { month: 'Mar', bookings: 6, revenue: 1500000, avgValue: 250000, collections: 1400000 },
+  { month: 'Apr', bookings: 15, revenue: 5200000, avgValue: 346667, collections: 4100000 },
+  { month: 'May', bookings: 10, revenue: 3100000, avgValue: 310000, collections: 2800000 },
+  { month: 'Jun', bookings: 18, revenue: 6800000, avgValue: 377778, collections: 5500000 },
+];
+
+const outstandingPaymentsData = [
+  { buyer: 'Suresh Kumar', buyerId: '1', totalOutstanding: 2700000, overdue: 1500000, dueThisMonth: 500000, avgDaysOverdue: 45 },
+  { buyer: 'Amit Shah', buyerId: '3', totalOutstanding: 0, overdue: 0, dueThisMonth: 0, avgDaysOverdue: 0 },
+  { buyer: 'Neha Gupta', buyerId: '3', totalOutstanding: 5250000, overdue: 800000, dueThisMonth: 1200000, avgDaysOverdue: 30 },
+  { buyer: 'Raj Malhotra', buyerId: '1', totalOutstanding: 5200000, overdue: 3200000, dueThisMonth: 2000000, avgDaysOverdue: 60 },
+  { buyer: 'Anita Devi', buyerId: '1', totalOutstanding: 2560000, overdue: 0, dueThisMonth: 800000, avgDaysOverdue: 0 },
+  { buyer: 'Priya Nair', buyerId: '2', totalOutstanding: 4480000, overdue: 1200000, dueThisMonth: 1500000, avgDaysOverdue: 25 },
+];
+
+const siteProfitData = [
+  { project: 'Sunrise Towers', projectId: '1', revenue: 18000000, cost: 12500000, profit: 5500000 },
+  { project: 'Green Valley Phase 2', projectId: '2', revenue: 14200000, cost: 10800000, profit: 3400000 },
+  { project: 'Metro Heights', projectId: '3', revenue: 16500000, cost: 11200000, profit: 5300000 },
+  { project: 'Lake View Residency', projectId: '4', revenue: 8200000, cost: 6500000, profit: 1700000 },
+  { project: 'Royal Enclave', projectId: '5', revenue: 12000000, cost: 9200000, profit: 2800000 },
 ];
 
 // ---------------------------------------------------------------------------
@@ -249,6 +315,8 @@ export default function ReportsPage() {
       case 'Labour': return HardHat;
       case 'Material': return Package;
       case 'Site': return MapPin;
+      case 'Vendor': return Package;
+      case 'Booking': return TrendingUp;
       default: return FileText;
     }
   };
@@ -798,6 +866,9 @@ export default function ReportsPage() {
     const totalInflow = cashFlowMonthlyData.reduce((s, d) => s + d.inflow, 0);
     const totalOutflow = cashFlowMonthlyData.reduce((s, d) => s + d.outflow, 0);
     const netCash = totalInflow - totalOutflow;
+    const operatingCash = Math.round(totalInflow * 0.65);
+    const investingCash = Math.round(totalOutflow * 0.25);
+    const financingCash = Math.round(totalOutflow * 0.30);
 
     return (
       <div className="space-y-6 animate-fade-in">
@@ -809,12 +880,19 @@ export default function ReportsPage() {
           {renderReportActions('Cash Flow Statement')}
         </div>
 
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Link href="/reports" className="hover:text-primary" onClick={(e) => { e.preventDefault(); handleBackToList(); }}>Reports</Link>
+          <span>/</span>
+          <span className="text-foreground font-medium">Cash Flow</span>
+        </div>
+
         {renderReportFilters()}
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {kpiCard('Total Inflow', '\u20B9' + (totalInflow / 100000).toFixed(1) + 'L', '6 months', 'hsl(142, 64%, 36%)')}
-          {kpiCard('Total Outflow', '\u20B9' + (totalOutflow / 100000).toFixed(1) + 'L', '6 months', 'hsl(0, 72%, 51%)')}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {kpiCard('Net Cash Flow', '\u20B9' + (netCash / 100000).toFixed(1) + 'L', '6 months', 'hsl(210, 72%, 36%)')}
+          {kpiCard('Operating Cash', '\u20B9' + (operatingCash / 100000).toFixed(1) + 'L', '6 months', 'hsl(142, 64%, 36%)')}
+          {kpiCard('Investing Cash', '\u20B9' + (investingCash / 100000).toFixed(1) + 'L', '6 months', 'hsl(38, 92%, 50%)')}
+          {kpiCard('Financing Cash', '\u20B9' + (financingCash / 100000).toFixed(1) + 'L', '6 months', 'hsl(280, 64%, 36%)')}
         </div>
 
         <Card>
@@ -826,16 +904,16 @@ export default function ReportsPage() {
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={320}>
-              <LineChart data={cashFlowMonthlyData}>
+              <AreaChart data={cashFlowMonthlyData}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                 <XAxis dataKey="month" tick={axisTickStyle} />
                 <YAxis tickFormatter={rupeeTickFormatter} tick={axisTickStyle} />
                 <Tooltip formatter={rupeeFormatter} contentStyle={tooltipStyle} />
                 <Legend />
-                <Line type="monotone" dataKey="inflow" stroke="hsl(142, 64%, 36%)" strokeWidth={2} name="Inflow" dot={{ r: 4 }} />
-                <Line type="monotone" dataKey="outflow" stroke="hsl(0, 72%, 51%)" strokeWidth={2} name="Outflow" dot={{ r: 4 }} />
-                <Line type="monotone" dataKey="net" stroke="hsl(210, 72%, 36%)" strokeWidth={2} name="Net" dot={{ r: 4 }} strokeDasharray="5 5" />
-              </LineChart>
+                <Area type="monotone" dataKey="inflow" stroke="hsl(142, 64%, 36%)" fill="hsl(142, 64%, 36%)" fillOpacity={0.2} strokeWidth={2} name="Inflow" />
+                <Area type="monotone" dataKey="outflow" stroke="hsl(0, 72%, 51%)" fill="hsl(0, 72%, 51%)" fillOpacity={0.2} strokeWidth={2} name="Outflow" />
+                <Area type="monotone" dataKey="net" stroke="hsl(210, 72%, 36%)" fill="hsl(210, 72%, 36%)" fillOpacity={0.2} strokeWidth={2} name="Net" strokeDasharray="5 5" />
+              </AreaChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
@@ -876,6 +954,12 @@ export default function ReportsPage() {
                       <TableCell className="text-right font-medium">{'\u20B9'}{(d.net / 100000).toFixed(1)}L</TableCell>
                     </TableRow>
                   ))}
+                  <TableRow className="bg-muted/50 font-bold">
+                    <TableCell>Total</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{(totalInflow / 100000).toFixed(1)}L</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{(totalOutflow / 100000).toFixed(1)}L</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{(netCash / 100000).toFixed(1)}L</TableCell>
+                  </TableRow>
                 </TableBody>
               </Table>
             </CardContent>
@@ -1712,6 +1796,766 @@ export default function ReportsPage() {
     );
   };
 
+  // --- Vendor Payment Report ---
+  const renderVendorPayment = () => {
+    const totalPaid = vendorPaymentData.reduce((s, d) => s + d.totalPaid, 0);
+    const totalPending = vendorPaymentData.reduce((s, d) => s + d.pending, 0);
+    const totalOverdue = vendorPaymentData.reduce((s, d) => s + d.overdue, 0);
+    const vendorCount = vendorPaymentData.length;
+
+    const chartData = vendorPaymentData.map((v) => ({
+      vendor: v.vendor.length > 12 ? v.vendor.substring(0, 12) + '...' : v.vendor,
+      paid: v.totalPaid,
+      pending: v.pending,
+      overdue: v.overdue,
+    }));
+
+    return (
+      <div className="space-y-6 animate-fade-in">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Vendor Payment Report</h1>
+            <p className="text-muted-foreground">Payments to vendors with breakdown and overdue tracking</p>
+          </div>
+          {renderReportActions('Vendor Payment Report')}
+        </div>
+
+        {/* Breadcrumbs */}
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Link href="/reports" className="hover:text-primary" onClick={(e) => { e.preventDefault(); handleBackToList(); }}>Reports</Link>
+          <span>/</span>
+          <span className="text-foreground font-medium">Vendor Payment</span>
+        </div>
+
+        {renderReportFilters()}
+
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          {kpiCard('Total Paid', '\u20B9' + (totalPaid / 100000).toFixed(1) + 'L', `${vendorCount} vendors`, 'hsl(142, 64%, 36%)')}
+          {kpiCard('Pending', '\u20B9' + (totalPending / 100000).toFixed(1) + 'L', 'Awaiting payment', 'hsl(38, 92%, 50%)')}
+          {kpiCard('Overdue', '\u20B9' + (totalOverdue / 100000).toFixed(1) + 'L', 'Past due date', 'hsl(0, 72%, 51%)')}
+          {kpiCard('Vendor Count', String(vendorCount), 'Active vendors', 'hsl(210, 72%, 36%)')}
+        </div>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <BarChart3 className="w-4 h-4" />
+              Vendor-wise Payment Status
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={320}>
+              <BarChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                <XAxis dataKey="vendor" tick={axisTickStyle} />
+                <YAxis tickFormatter={rupeeTickFormatter} tick={axisTickStyle} />
+                <Tooltip formatter={rupeeFormatter} contentStyle={tooltipStyle} />
+                <Legend />
+                <Bar dataKey="paid" fill="hsl(142, 64%, 36%)" name="Paid" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="pending" fill="hsl(38, 92%, 50%)" name="Pending" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="overdue" fill="hsl(0, 72%, 51%)" name="Overdue" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        {reportDisplayMode === 'card' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {vendorPaymentData.map((v) => (
+              <Card key={v.vendorId}>
+                <CardContent className="pt-4 pb-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Link href={`/vendors/${v.vendorId}`} className="text-sm font-semibold text-primary hover:underline">{v.vendor}</Link>
+                    <Badge variant="outline" className="text-xs ml-auto">{v.invoiceCount} inv.</Badge>
+                  </div>
+                  <div className="space-y-1 text-sm">
+                    <div className="flex justify-between"><span className="text-muted-foreground">Paid</span><span className="font-medium text-emerald-600">{'\u20B9'}{(v.totalPaid / 100000).toFixed(1)}L</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Pending</span><span className="font-medium text-amber-600">{'\u20B9'}{(v.pending / 100000).toFixed(1)}L</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Overdue</span><span className="font-medium text-red-600">{'\u20B9'}{(v.overdue / 100000).toFixed(1)}L</span></div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <Card>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Vendor</TableHead>
+                    <TableHead className="text-right">Total Paid</TableHead>
+                    <TableHead className="text-right">Pending</TableHead>
+                    <TableHead className="text-right">Overdue</TableHead>
+                    <TableHead className="text-right">Invoices</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {vendorPaymentData.map((v) => (
+                    <TableRow key={v.vendorId}>
+                      <TableCell>
+                        <Link href={`/vendors/${v.vendorId}`} className="font-medium text-primary hover:underline">{v.vendor}</Link>
+                      </TableCell>
+                      <TableCell className="text-right text-emerald-600">{'\u20B9'}{(v.totalPaid / 100000).toFixed(1)}L</TableCell>
+                      <TableCell className="text-right text-amber-600">{'\u20B9'}{(v.pending / 100000).toFixed(1)}L</TableCell>
+                      <TableCell className="text-right text-red-600">{'\u20B9'}{(v.overdue / 100000).toFixed(1)}L</TableCell>
+                      <TableCell className="text-right">{v.invoiceCount}</TableCell>
+                    </TableRow>
+                  ))}
+                  <TableRow className="bg-muted/50 font-bold">
+                    <TableCell>Total</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{(totalPaid / 100000).toFixed(1)}L</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{(totalPending / 100000).toFixed(1)}L</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{(totalOverdue / 100000).toFixed(1)}L</TableCell>
+                    <TableCell className="text-right">{vendorPaymentData.reduce((s, v) => s + v.invoiceCount, 0)}</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    );
+  };
+
+  // --- Employee Cost Report ---
+  const renderEmployeeCost = () => {
+    const totalSalary = employeeCostData.reduce((s, d) => s + d.salary, 0);
+    const totalBenefits = employeeCostData.reduce((s, d) => s + d.benefits, 0);
+    const totalDeductions = employeeCostData.reduce((s, d) => s + d.deductions, 0);
+    const totalHeadcount = employeeCostData.reduce((s, d) => s + d.headcount, 0);
+    const totalCost = totalSalary + totalBenefits;
+    const avgCostPerEmployee = totalHeadcount > 0 ? Math.round(totalCost / totalHeadcount) : 0;
+    const benefitsPct = totalCost > 0 ? ((totalBenefits / totalCost) * 100).toFixed(1) : '0';
+
+    const chartData = employeeCostData.map((d) => ({
+      department: d.department,
+      salary: d.salary,
+      benefits: d.benefits,
+      deductions: d.deductions,
+    }));
+
+    return (
+      <div className="space-y-6 animate-fade-in">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Employee Cost Report</h1>
+            <p className="text-muted-foreground">Total employee costs with salary, benefits, and deductions breakdown</p>
+          </div>
+          {renderReportActions('Employee Cost Report')}
+        </div>
+
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Link href="/reports" className="hover:text-primary" onClick={(e) => { e.preventDefault(); handleBackToList(); }}>Reports</Link>
+          <span>/</span>
+          <span className="text-foreground font-medium">Employee Cost</span>
+        </div>
+
+        {renderReportFilters(
+          <div className="w-full lg:w-[180px]">
+            <label className="text-xs font-medium text-muted-foreground mb-1 block">Department</label>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Departments</SelectItem>
+                {mockDepartments.map((d) => (
+                  <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          {kpiCard('Total Cost', '\u20B9' + totalCost.toLocaleString(), 'Monthly', 'hsl(210, 72%, 36%)')}
+          {kpiCard('Avg Cost/Employee', '\u20B9' + avgCostPerEmployee.toLocaleString(), `${totalHeadcount} employees`, 'hsl(142, 64%, 36%)')}
+          {kpiCard('Benefits %', benefitsPct + '%', 'Of total cost', 'hsl(38, 92%, 50%)')}
+          {kpiCard('Headcount', String(totalHeadcount), 'Active employees', 'hsl(280, 64%, 36%)')}
+        </div>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <BarChart3 className="w-4 h-4" />
+              Department-wise Cost Breakdown
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={320}>
+              <BarChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                <XAxis dataKey="department" tick={axisTickStyle} />
+                <YAxis tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`} tick={axisTickStyle} />
+                <Tooltip formatter={(value: number) => ['\u20B9' + value.toLocaleString(), '']} contentStyle={tooltipStyle} />
+                <Legend />
+                <Bar dataKey="salary" stackId="a" fill="hsl(210, 72%, 36%)" name="Salary" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="benefits" stackId="a" fill="hsl(142, 64%, 36%)" name="Benefits" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="deductions" fill="hsl(0, 72%, 51%)" name="Deductions" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        {reportDisplayMode === 'card' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {employeeCostData.map((d) => {
+              const deptCost = d.salary + d.benefits;
+              return (
+                <Card key={d.department}>
+                  <CardContent className="pt-4 pb-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <Link href={`/employees/departments`} className="text-sm font-semibold text-primary hover:underline">{d.department}</Link>
+                      <Badge variant="outline">{d.headcount} emp.</Badge>
+                    </div>
+                    <div className="space-y-1 text-sm">
+                      <div className="flex justify-between"><span className="text-muted-foreground">Salary</span><span>{'\u20B9'}{d.salary.toLocaleString()}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Benefits</span><span className="text-emerald-600">{'\u20B9'}{d.benefits.toLocaleString()}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Deductions</span><span className="text-red-600">-{'\u20B9'}{d.deductions.toLocaleString()}</span></div>
+                      <div className="flex justify-between border-t pt-1 font-bold"><span>Total Cost</span><span>{'\u20B9'}{deptCost.toLocaleString()}</span></div>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        ) : (
+          <Card>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Department</TableHead>
+                    <TableHead className="text-right">Salary</TableHead>
+                    <TableHead className="text-right">Benefits</TableHead>
+                    <TableHead className="text-right">Deductions</TableHead>
+                    <TableHead className="text-right">Total Cost</TableHead>
+                    <TableHead className="text-right">Headcount</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {employeeCostData.map((d) => (
+                    <TableRow key={d.department}>
+                      <TableCell>
+                        <Link href={`/employees/departments`} className="font-medium text-primary hover:underline">{d.department}</Link>
+                      </TableCell>
+                      <TableCell className="text-right">{'\u20B9'}{d.salary.toLocaleString()}</TableCell>
+                      <TableCell className="text-right text-emerald-600">{'\u20B9'}{d.benefits.toLocaleString()}</TableCell>
+                      <TableCell className="text-right text-red-600">-{'\u20B9'}{d.deductions.toLocaleString()}</TableCell>
+                      <TableCell className="text-right font-bold">{'\u20B9'}{(d.salary + d.benefits).toLocaleString()}</TableCell>
+                      <TableCell className="text-right">{d.headcount}</TableCell>
+                    </TableRow>
+                  ))}
+                  <TableRow className="bg-muted/50 font-bold">
+                    <TableCell>Total</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{totalSalary.toLocaleString()}</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{totalBenefits.toLocaleString()}</TableCell>
+                    <TableCell className="text-right">-{'\u20B9'}{totalDeductions.toLocaleString()}</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{totalCost.toLocaleString()}</TableCell>
+                    <TableCell className="text-right">{totalHeadcount}</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    );
+  };
+
+  // --- Labour Cost by Site Report ---
+  const renderLabourCostBySite = () => {
+    const totalLabourCost = labourCostSiteData.reduce((s, d) => s + d.labourCost, 0);
+    const totalManDays = labourCostSiteData.reduce((s, d) => s + d.manDays, 0);
+    const avgDailyWage = totalManDays > 0 ? Math.round(totalLabourCost / totalManDays) : 0;
+    const sitesActive = labourCostSiteData.length;
+
+    const chartData = labourCostSiteData.map((d) => ({
+      project: d.project.length > 14 ? d.project.substring(0, 14) + '...' : d.project,
+      cost: d.labourCost,
+    }));
+
+    return (
+      <div className="space-y-6 animate-fade-in">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Labour Cost by Site Report</h1>
+            <p className="text-muted-foreground">Labour costs per project/site with man-day analysis</p>
+          </div>
+          {renderReportActions('Labour Cost by Site Report')}
+        </div>
+
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Link href="/reports" className="hover:text-primary" onClick={(e) => { e.preventDefault(); handleBackToList(); }}>Reports</Link>
+          <span>/</span>
+          <span className="text-foreground font-medium">Labour Cost by Site</span>
+        </div>
+
+        {renderReportFilters()}
+
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          {kpiCard('Total Labour Cost', '\u20B9' + (totalLabourCost / 100000).toFixed(1) + 'L', 'All sites', 'hsl(210, 72%, 36%)')}
+          {kpiCard('Avg Daily Wage', '\u20B9' + avgDailyWage.toLocaleString(), 'Across sites', 'hsl(142, 64%, 36%)')}
+          {kpiCard('Total Man-Days', totalManDays.toLocaleString(), 'All sites', 'hsl(38, 92%, 50%)')}
+          {kpiCard('Sites Active', String(sitesActive), 'With labour', 'hsl(280, 64%, 36%)')}
+        </div>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <BarChart3 className="w-4 h-4" />
+              Project-wise Labour Cost
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={320}>
+              <BarChart layout="vertical" data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                <XAxis type="number" tickFormatter={rupeeTickFormatter} tick={axisTickStyle} />
+                <YAxis type="category" dataKey="project" tick={axisTickStyle} width={120} />
+                <Tooltip formatter={rupeeFormatter} contentStyle={tooltipStyle} />
+                <Bar dataKey="cost" fill="hsl(38, 92%, 50%)" name="Labour Cost" radius={[0, 4, 4, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        {reportDisplayMode === 'card' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {labourCostSiteData.map((d) => (
+              <Card key={d.projectId}>
+                <CardContent className="pt-4 pb-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Link href={`/projects/${d.projectId}`} className="text-sm font-semibold text-primary hover:underline">{d.project}</Link>
+                  </div>
+                  <div className="space-y-1 text-sm">
+                    <div className="flex justify-between"><span className="text-muted-foreground">Labour Cost</span><span className="font-bold">{'\u20B9'}{(d.labourCost / 100000).toFixed(1)}L</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Man-Days</span><span>{d.manDays.toLocaleString()}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Avg Daily Wage</span><span>{'\u20B9'}{d.avgDailyWage.toLocaleString()}</span></div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <Card>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Project</TableHead>
+                    <TableHead className="text-right">Labour Cost</TableHead>
+                    <TableHead className="text-right">Man-Days</TableHead>
+                    <TableHead className="text-right">Avg Daily Wage</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {labourCostSiteData.map((d) => (
+                    <TableRow key={d.projectId}>
+                      <TableCell>
+                        <Link href={`/projects/${d.projectId}`} className="font-medium text-primary hover:underline">{d.project}</Link>
+                      </TableCell>
+                      <TableCell className="text-right font-bold">{'\u20B9'}{(d.labourCost / 100000).toFixed(1)}L</TableCell>
+                      <TableCell className="text-right">{d.manDays.toLocaleString()}</TableCell>
+                      <TableCell className="text-right">{'\u20B9'}{d.avgDailyWage.toLocaleString()}</TableCell>
+                    </TableRow>
+                  ))}
+                  <TableRow className="bg-muted/50 font-bold">
+                    <TableCell>Total</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{(totalLabourCost / 100000).toFixed(1)}L</TableCell>
+                    <TableCell className="text-right">{totalManDays.toLocaleString()}</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{avgDailyWage.toLocaleString()}</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    );
+  };
+
+  // --- Booking Revenue Report ---
+  const renderBookingRevenue = () => {
+    const totalBookings = bookingRevenueData.reduce((s, d) => s + d.bookings, 0);
+    const totalRevenue = bookingRevenueData.reduce((s, d) => s + d.revenue, 0);
+    const avgBookingValue = totalBookings > 0 ? Math.round(totalRevenue / totalBookings) : 0;
+    const totalCollections = bookingRevenueData.reduce((s, d) => s + d.collections, 0);
+    const collectionRate = totalRevenue > 0 ? ((totalCollections / totalRevenue) * 100).toFixed(1) : '0';
+
+    return (
+      <div className="space-y-6 animate-fade-in">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Booking Revenue Report</h1>
+            <p className="text-muted-foreground">Revenue from plot bookings with monthly trend</p>
+          </div>
+          {renderReportActions('Booking Revenue Report')}
+        </div>
+
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Link href="/reports" className="hover:text-primary" onClick={(e) => { e.preventDefault(); handleBackToList(); }}>Reports</Link>
+          <span>/</span>
+          <span className="text-foreground font-medium">Booking Revenue</span>
+        </div>
+
+        {renderReportFilters()}
+
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          {kpiCard('Total Bookings', String(totalBookings), '6 months', 'hsl(210, 72%, 36%)')}
+          {kpiCard('Total Revenue', '\u20B9' + (totalRevenue / 100000).toFixed(1) + 'L', '6 months', 'hsl(142, 64%, 36%)')}
+          {kpiCard('Avg Booking Value', '\u20B9' + avgBookingValue.toLocaleString(), 'Per booking', 'hsl(38, 92%, 50%)')}
+          {kpiCard('Collection Rate', collectionRate + '%', 'Revenue collected', 'hsl(280, 64%, 36%)')}
+        </div>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <TrendingUp className="w-4 h-4" />
+              Monthly Booking Revenue Trend
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={320}>
+              <LineChart data={bookingRevenueData}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                <XAxis dataKey="month" tick={axisTickStyle} />
+                <YAxis tickFormatter={rupeeTickFormatter} tick={axisTickStyle} />
+                <Tooltip formatter={rupeeFormatter} contentStyle={tooltipStyle} />
+                <Legend />
+                <Line type="monotone" dataKey="revenue" stroke="hsl(142, 64%, 36%)" strokeWidth={2} name="Revenue" dot={{ r: 4 }} />
+                <Line type="monotone" dataKey="collections" stroke="hsl(210, 72%, 36%)" strokeWidth={2} name="Collections" dot={{ r: 4 }} strokeDasharray="5 5" />
+              </LineChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        {reportDisplayMode === 'card' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {bookingRevenueData.map((d) => (
+              <Card key={d.month}>
+                <CardContent className="pt-4 pb-4">
+                  <p className="text-sm font-semibold mb-2">{d.month} 2025</p>
+                  <div className="space-y-1 text-sm">
+                    <div className="flex justify-between"><span className="text-muted-foreground">Bookings</span><span className="font-medium">{d.bookings}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Revenue</span><span className="font-medium text-emerald-600">{'\u20B9'}{(d.revenue / 100000).toFixed(1)}L</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Avg Value</span><span>{'\u20B9'}{d.avgValue.toLocaleString()}</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Collections</span><span className="text-blue-600">{'\u20B9'}{(d.collections / 100000).toFixed(1)}L</span></div>
+                    <div className="flex justify-between border-t pt-1"><span className="text-muted-foreground font-medium">Collection %</span><span className="font-bold">{((d.collections / d.revenue) * 100).toFixed(1)}%</span></div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <Card>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Month</TableHead>
+                    <TableHead className="text-right">Bookings</TableHead>
+                    <TableHead className="text-right">Revenue</TableHead>
+                    <TableHead className="text-right">Avg Value</TableHead>
+                    <TableHead className="text-right">Collections</TableHead>
+                    <TableHead className="text-right">Collection %</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {bookingRevenueData.map((d) => (
+                    <TableRow key={d.month}>
+                      <TableCell className="font-medium">{d.month} 2025</TableCell>
+                      <TableCell className="text-right">{d.bookings}</TableCell>
+                      <TableCell className="text-right text-emerald-600">{'\u20B9'}{(d.revenue / 100000).toFixed(1)}L</TableCell>
+                      <TableCell className="text-right">{'\u20B9'}{d.avgValue.toLocaleString()}</TableCell>
+                      <TableCell className="text-right">{'\u20B9'}{(d.collections / 100000).toFixed(1)}L</TableCell>
+                      <TableCell className="text-right">{((d.collections / d.revenue) * 100).toFixed(1)}%</TableCell>
+                    </TableRow>
+                  ))}
+                  <TableRow className="bg-muted/50 font-bold">
+                    <TableCell>Total</TableCell>
+                    <TableCell className="text-right">{totalBookings}</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{(totalRevenue / 100000).toFixed(1)}L</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{avgBookingValue.toLocaleString()}</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{(totalCollections / 100000).toFixed(1)}L</TableCell>
+                    <TableCell className="text-right">{collectionRate}%</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    );
+  };
+
+  // --- Outstanding Payments Report ---
+  const renderOutstandingPayments = () => {
+    const totalOutstanding = outstandingPaymentsData.reduce((s, d) => s + d.totalOutstanding, 0);
+    const totalOverdue = outstandingPaymentsData.reduce((s, d) => s + d.overdue, 0);
+    const totalDueThisMonth = outstandingPaymentsData.reduce((s, d) => s + d.dueThisMonth, 0);
+    const withOverdue = outstandingPaymentsData.filter((d) => d.avgDaysOverdue > 0);
+    const avgDaysOverdue = withOverdue.length > 0 ? Math.round(withOverdue.reduce((s, d) => s + d.avgDaysOverdue, 0) / withOverdue.length) : 0;
+
+    const pieData = [
+      { name: 'Overdue', value: totalOverdue },
+      { name: 'Due This Month', value: totalDueThisMonth - totalOverdue > 0 ? totalDueThisMonth - totalOverdue : 0 },
+      { name: 'Future Dues', value: totalOutstanding - totalDueThisMonth > 0 ? totalOutstanding - totalDueThisMonth : 0 },
+    ].filter((d) => d.value > 0);
+
+    return (
+      <div className="space-y-6 animate-fade-in">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Outstanding Payments Report</h1>
+            <p className="text-muted-foreground">Pending and overdue payments with buyer-wise breakdown</p>
+          </div>
+          {renderReportActions('Outstanding Payments Report')}
+        </div>
+
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Link href="/reports" className="hover:text-primary" onClick={(e) => { e.preventDefault(); handleBackToList(); }}>Reports</Link>
+          <span>/</span>
+          <span className="text-foreground font-medium">Outstanding Payments</span>
+        </div>
+
+        {renderReportFilters()}
+
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          {kpiCard('Total Outstanding', '\u20B9' + (totalOutstanding / 100000).toFixed(1) + 'L', 'All buyers', 'hsl(210, 72%, 36%)')}
+          {kpiCard('Overdue', '\u20B9' + (totalOverdue / 100000).toFixed(1) + 'L', 'Past due date', 'hsl(0, 72%, 51%)')}
+          {kpiCard('Due This Month', '\u20B9' + (totalDueThisMonth / 100000).toFixed(1) + 'L', 'Current month', 'hsl(38, 92%, 50%)')}
+          {kpiCard('Avg Days Overdue', String(avgDaysOverdue), 'Overdue buyers', 'hsl(280, 64%, 36%)')}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2">
+                <PieChartIcon className="w-4 h-4" />
+                Outstanding Composition
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={280}>
+                <RechartsPie>
+                  <Pie data={pieData} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={4} dataKey="value">
+                    {pieData.map((_, i) => (
+                      <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip formatter={(value: number) => ['\u20B9' + (value / 100000).toFixed(1) + 'L', '']} contentStyle={tooltipStyle} />
+                  <Legend />
+                </RechartsPie>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Outstanding Summary</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {pieData.map((item, i) => (
+                  <div key={item.name} className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[i] }} />
+                      <span className="text-sm text-muted-foreground">{item.name}</span>
+                    </div>
+                    <span className="font-medium text-sm">{'\u20B9'}{(item.value / 100000).toFixed(1)}L</span>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {reportDisplayMode === 'card' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {outstandingPaymentsData.filter((d) => d.totalOutstanding > 0).map((d) => (
+              <Card key={d.buyer}>
+                <CardContent className="pt-4 pb-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Link href={`/buyers/${d.buyerId}`} className="text-sm font-semibold text-primary hover:underline">{d.buyer}</Link>
+                    {d.overdue > 0 && <Badge variant="destructive" className="text-xs ml-auto">Overdue</Badge>}
+                  </div>
+                  <div className="space-y-1 text-sm">
+                    <div className="flex justify-between"><span className="text-muted-foreground">Total Outstanding</span><span className="font-bold">{'\u20B9'}{(d.totalOutstanding / 100000).toFixed(1)}L</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Overdue</span><span className="text-red-600">{'\u20B9'}{(d.overdue / 100000).toFixed(1)}L</span></div>
+                    <div className="flex justify-between"><span className="text-muted-foreground">Due This Month</span><span className="text-amber-600">{'\u20B9'}{(d.dueThisMonth / 100000).toFixed(1)}L</span></div>
+                    {d.avgDaysOverdue > 0 && (
+                      <div className="flex justify-between"><span className="text-muted-foreground">Avg Days Overdue</span><span className="text-red-600 font-medium">{d.avgDaysOverdue} days</span></div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <Card>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Buyer</TableHead>
+                    <TableHead className="text-right">Total Outstanding</TableHead>
+                    <TableHead className="text-right">Overdue</TableHead>
+                    <TableHead className="text-right">Due This Month</TableHead>
+                    <TableHead className="text-right">Avg Days Overdue</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {outstandingPaymentsData.map((d) => (
+                    <TableRow key={d.buyer}>
+                      <TableCell>
+                        <Link href={`/buyers/${d.buyerId}`} className="font-medium text-primary hover:underline">{d.buyer}</Link>
+                      </TableCell>
+                      <TableCell className="text-right font-bold">{'\u20B9'}{(d.totalOutstanding / 100000).toFixed(1)}L</TableCell>
+                      <TableCell className="text-right text-red-600">{'\u20B9'}{(d.overdue / 100000).toFixed(1)}L</TableCell>
+                      <TableCell className="text-right text-amber-600">{'\u20B9'}{(d.dueThisMonth / 100000).toFixed(1)}L</TableCell>
+                      <TableCell className="text-right">{d.avgDaysOverdue > 0 ? `${d.avgDaysOverdue} days` : '-'}</TableCell>
+                    </TableRow>
+                  ))}
+                  <TableRow className="bg-muted/50 font-bold">
+                    <TableCell>Total</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{(totalOutstanding / 100000).toFixed(1)}L</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{(totalOverdue / 100000).toFixed(1)}L</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{(totalDueThisMonth / 100000).toFixed(1)}L</TableCell>
+                    <TableCell className="text-right">{avgDaysOverdue > 0 ? `${avgDaysOverdue} days` : '-'}</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    );
+  };
+
+  // --- Site-wise Profit Report ---
+  const renderSiteProfit = () => {
+    const totalRevenue = siteProfitData.reduce((s, d) => s + d.revenue, 0);
+    const totalCost = siteProfitData.reduce((s, d) => s + d.cost, 0);
+    const totalProfit = siteProfitData.reduce((s, d) => s + d.profit, 0);
+    const marginPct = totalRevenue > 0 ? ((totalProfit / totalRevenue) * 100).toFixed(1) : '0';
+
+    const chartData = siteProfitData.map((d) => ({
+      project: d.project.length > 12 ? d.project.substring(0, 12) + '..' : d.project,
+      revenue: d.revenue,
+      cost: d.cost,
+      profit: d.profit,
+    }));
+
+    return (
+      <div className="space-y-6 animate-fade-in">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Site-wise Profit Report</h1>
+            <p className="text-muted-foreground">Profit per project with revenue and cost breakdown</p>
+          </div>
+          {renderReportActions('Site-wise Profit Report')}
+        </div>
+
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Link href="/reports" className="hover:text-primary" onClick={(e) => { e.preventDefault(); handleBackToList(); }}>Reports</Link>
+          <span>/</span>
+          <span className="text-foreground font-medium">Site-wise Profit</span>
+        </div>
+
+        {renderReportFilters()}
+
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          {kpiCard('Total Revenue', '\u20B9' + (totalRevenue / 100000).toFixed(1) + 'L', 'All projects', 'hsl(142, 64%, 36%)')}
+          {kpiCard('Total Cost', '\u20B9' + (totalCost / 100000).toFixed(1) + 'L', 'All projects', 'hsl(0, 72%, 51%)')}
+          {kpiCard('Gross Profit', '\u20B9' + (totalProfit / 100000).toFixed(1) + 'L', 'All projects', 'hsl(210, 72%, 36%)')}
+          {kpiCard('Margin %', marginPct + '%', 'Overall margin', 'hsl(280, 64%, 36%)')}
+        </div>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <BarChart3 className="w-4 h-4" />
+              Project-wise Revenue vs Cost
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={320}>
+              <BarChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                <XAxis dataKey="project" tick={axisTickStyle} />
+                <YAxis tickFormatter={rupeeTickFormatter} tick={axisTickStyle} />
+                <Tooltip formatter={rupeeFormatter} contentStyle={tooltipStyle} />
+                <Legend />
+                <Bar dataKey="revenue" fill="hsl(142, 64%, 36%)" name="Revenue" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="cost" fill="hsl(0, 72%, 51%)" name="Cost" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="profit" fill="hsl(210, 72%, 36%)" name="Profit" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        {reportDisplayMode === 'card' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {siteProfitData.map((d) => {
+              const margin = d.revenue > 0 ? ((d.profit / d.revenue) * 100).toFixed(1) : '0';
+              return (
+                <Card key={d.projectId}>
+                  <CardContent className="pt-4 pb-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Link href={`/projects/${d.projectId}`} className="text-sm font-semibold text-primary hover:underline">{d.project}</Link>
+                      <Badge variant="outline" className="text-xs ml-auto">{margin}%</Badge>
+                    </div>
+                    <div className="space-y-1 text-sm">
+                      <div className="flex justify-between"><span className="text-muted-foreground">Revenue</span><span className="text-emerald-600">{'\u20B9'}{(d.revenue / 100000).toFixed(1)}L</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Cost</span><span className="text-red-600">{'\u20B9'}{(d.cost / 100000).toFixed(1)}L</span></div>
+                      <div className="flex justify-between border-t pt-1 font-bold"><span>Profit</span><span className="text-blue-600">{'\u20B9'}{(d.profit / 100000).toFixed(1)}L</span></div>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        ) : (
+          <Card>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Project</TableHead>
+                    <TableHead className="text-right">Revenue</TableHead>
+                    <TableHead className="text-right">Cost</TableHead>
+                    <TableHead className="text-right">Profit</TableHead>
+                    <TableHead className="text-right">Margin %</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {siteProfitData.map((d) => (
+                    <TableRow key={d.projectId}>
+                      <TableCell>
+                        <Link href={`/projects/${d.projectId}`} className="font-medium text-primary hover:underline">{d.project}</Link>
+                      </TableCell>
+                      <TableCell className="text-right text-emerald-600">{'\u20B9'}{(d.revenue / 100000).toFixed(1)}L</TableCell>
+                      <TableCell className="text-right text-red-600">{'\u20B9'}{(d.cost / 100000).toFixed(1)}L</TableCell>
+                      <TableCell className="text-right font-bold text-blue-600">{'\u20B9'}{(d.profit / 100000).toFixed(1)}L</TableCell>
+                      <TableCell className="text-right">{((d.profit / d.revenue) * 100).toFixed(1)}%</TableCell>
+                    </TableRow>
+                  ))}
+                  <TableRow className="bg-muted/50 font-bold">
+                    <TableCell>Total</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{(totalRevenue / 100000).toFixed(1)}L</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{(totalCost / 100000).toFixed(1)}L</TableCell>
+                    <TableCell className="text-right">{'\u20B9'}{(totalProfit / 100000).toFixed(1)}L</TableCell>
+                    <TableCell className="text-right">{marginPct}%</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    );
+  };
+
   // -------------------------------------------------------------------------
   // Report router
   // -------------------------------------------------------------------------
@@ -1728,6 +2572,12 @@ export default function ReportsPage() {
       case 'labour-attendance': return renderLabourAttendance();
       case 'material-stock': return renderMaterialStock();
       case 'wage-sheet': return renderWageSheet();
+      case 'vendor-payment': return renderVendorPayment();
+      case 'employee-cost': return renderEmployeeCost();
+      case 'labour-cost-site': return renderLabourCostBySite();
+      case 'booking-revenue': return renderBookingRevenue();
+      case 'outstanding-payments': return renderOutstandingPayments();
+      case 'site-profit': return renderSiteProfit();
       default: return null;
     }
   };

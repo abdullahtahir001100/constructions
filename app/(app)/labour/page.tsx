@@ -1,6 +1,9 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageLoader } from '@/components/ui/page-loader';
@@ -15,6 +18,25 @@ import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { HardHat, Plus, Search, Clock, IndianRupee, Calendar, UserCheck, UserX, Timer, ArrowRightLeft, Wallet, Download, CircleCheck as CheckCircle2, ArrowLeft, CreditCard as Edit, Trash2, Eye, LayoutGrid, List } from 'lucide-react';
 import { mockLabour, mockAttendance, mockAdvances } from '@/lib/mock-data';
+
+const labourSchema = z.object({
+  firstName: z.string().min(1, 'First name is required'),
+  lastName: z.string().min(1, 'Last name is required'),
+  phone: z.string().min(1, 'Phone is required'),
+  trade: z.string().min(1, 'Trade is required'),
+  dailyWage: z.coerce.number().positive('Daily wage must be > 0'),
+  overtimeRate: z.coerce.number().min(0, 'Overtime rate must be >= 0').optional(),
+  contractor: z.string().optional(),
+  project: z.string().optional(),
+  address: z.string().optional(),
+  aadhaar: z.string().optional(),
+  status: z.enum(['active', 'inactive']),
+  bankName: z.string().optional(),
+  bankAccount: z.string().optional(),
+  emergencyContact: z.string().optional(),
+});
+
+type LabourFormData = z.infer<typeof labourSchema>;
 
 type ViewMode = 'list' | 'detail' | 'add' | 'edit' | 'attendance-day';
 
@@ -72,10 +94,24 @@ export default function LabourPage() {
   const [dayAttendance, setDayAttendance] = useState<DayAttendance[]>([]);
 
   // Form state for add/edit
-  const [formData, setFormData] = useState({
-    firstName: '', lastName: '', phone: '', trade: 'mason', dailyWage: '', overtimeRate: '',
-    contractor: '', project: '', address: '', aadhaar: '', status: 'active' as 'active' | 'inactive',
-    bankName: '', bankAccount: '', emergencyContact: '',
+  const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm<LabourFormData>({
+    resolver: zodResolver(labourSchema),
+    defaultValues: {
+      firstName: '',
+      lastName: '',
+      phone: '',
+      trade: 'mason',
+      dailyWage: 0,
+      overtimeRate: 0,
+      contractor: '',
+      project: '',
+      address: '',
+      aadhaar: '',
+      status: 'active',
+      bankName: '',
+      bankAccount: '',
+      emergencyContact: '',
+    },
   });
 
   // Advance form state
@@ -126,10 +162,21 @@ export default function LabourPage() {
   };
 
   const handleAdd = () => {
-    setFormData({
-      firstName: '', lastName: '', phone: '', trade: 'mason', dailyWage: '', overtimeRate: '',
-      contractor: '', project: '', address: '', aadhaar: '', status: 'active',
-      bankName: '', bankAccount: '', emergencyContact: '',
+    reset({
+      firstName: '',
+      lastName: '',
+      phone: '',
+      trade: 'mason',
+      dailyWage: 0,
+      overtimeRate: 0,
+      contractor: '',
+      project: '',
+      address: '',
+      aadhaar: '',
+      status: 'active',
+      bankName: '',
+      bankAccount: '',
+      emergencyContact: '',
     });
     setViewMode('add');
   };
@@ -137,12 +184,21 @@ export default function LabourPage() {
   const handleEdit = (id: string) => {
     const l = labour.find((x) => x.id === id);
     if (l) {
-      setFormData({
-        firstName: l.firstName, lastName: l.lastName, phone: l.phone, trade: l.trade,
-        dailyWage: String(l.dailyWage), overtimeRate: String(l.overtimeRate),
-        contractor: l.contractor || '', project: l.project || '', address: l.address || '',
-        aadhaar: l.aadhaar || '', status: l.status as 'active' | 'inactive',
-        bankName: '', bankAccount: '', emergencyContact: '',
+      reset({
+        firstName: l.firstName,
+        lastName: l.lastName,
+        phone: l.phone,
+        trade: l.trade,
+        dailyWage: l.dailyWage,
+        overtimeRate: l.overtimeRate,
+        contractor: l.contractor || '',
+        project: l.project || '',
+        address: l.address || '',
+        aadhaar: l.aadhaar || '',
+        status: l.status as 'active' | 'inactive',
+        bankName: '',
+        bankAccount: '',
+        emergencyContact: '',
       });
       setSelectedLabourId(id);
       setViewMode('edit');
@@ -334,6 +390,10 @@ export default function LabourPage() {
   // ==================== RENDER: ADD/EDIT ====================
   if (viewMode === 'add' || viewMode === 'edit') {
     const isEdit = viewMode === 'edit';
+    const onSubmit = (data: LabourFormData) => {
+      setViewMode(isEdit ? 'detail' : 'list');
+    };
+
     return (
       <div className="animate-fade-in space-y-6">
         {initialLoading && <PageLoader />}
@@ -353,34 +413,37 @@ export default function LabourPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label>First Name</Label>
-                <Input placeholder="First name" value={formData.firstName} onChange={(e) => setFormData({ ...formData, firstName: e.target.value })} />
+                <Input placeholder="First name" {...register('firstName')} />
+                {errors.firstName && <p className="text-xs text-destructive">{errors.firstName.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label>Last Name</Label>
-                <Input placeholder="Last name" value={formData.lastName} onChange={(e) => setFormData({ ...formData, lastName: e.target.value })} />
+                <Input placeholder="Last name" {...register('lastName')} />
+                {errors.lastName && <p className="text-xs text-destructive">{errors.lastName.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label>Phone</Label>
-                <Input placeholder="+91 XXXXX XXXXX" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} />
+                <Input placeholder="+91 XXXXX XXXXX" {...register('phone')} />
+                {errors.phone && <p className="text-xs text-destructive">{errors.phone.message}</p>}
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Aadhaar Number</Label>
-                <Input placeholder="XXXX-XXXX-XXXX" value={formData.aadhaar} onChange={(e) => setFormData({ ...formData, aadhaar: e.target.value })} />
+                <Input placeholder="XXXX-XXXX-XXXX" {...register('aadhaar')} />
               </div>
               <div className="space-y-2">
                 <Label>Address</Label>
-                <Input placeholder="Village / City" value={formData.address} onChange={(e) => setFormData({ ...formData, address: e.target.value })} />
+                <Input placeholder="Village / City" {...register('address')} />
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Emergency Contact</Label>
-                <Input placeholder="+91 XXXXX XXXXX" value={formData.emergencyContact} onChange={(e) => setFormData({ ...formData, emergencyContact: e.target.value })} />
+                <Input placeholder="+91 XXXXX XXXXX" {...register('emergencyContact')} />
               </div>
               <div className="flex items-center gap-3 pt-6">
-                <Switch checked={formData.status === 'active'} onCheckedChange={(checked) => setFormData({ ...formData, status: checked ? 'active' : 'inactive' })} />
+                <Switch checked={watch('status') === 'active'} onCheckedChange={(checked) => setValue('status', checked ? 'active' : 'inactive')} />
                 <Label>Active</Label>
               </div>
             </div>
@@ -393,36 +456,38 @@ export default function LabourPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label>Trade</Label>
-                <Select value={formData.trade} onValueChange={(v) => setFormData({ ...formData, trade: v })}>
+                <Select onValueChange={(v) => setValue('trade', v)} defaultValue={watch('trade')}>
                   <SelectTrigger><SelectValue placeholder="Select trade" /></SelectTrigger>
                   <SelectContent>
                     {trades.map((t) => <SelectItem key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</SelectItem>)}
                   </SelectContent>
                 </Select>
+                {errors.trade && <p className="text-xs text-destructive">{errors.trade.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label>Daily Wage</Label>
                 <div className="relative">
                   <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input type="number" placeholder="0" value={formData.dailyWage} onChange={(e) => setFormData({ ...formData, dailyWage: e.target.value })} className="pl-9" />
+                  <Input type="number" placeholder="0" {...register('dailyWage')} className="pl-9" />
                 </div>
+                {errors.dailyWage && <p className="text-xs text-destructive">{errors.dailyWage.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label>Overtime Rate / hr</Label>
                 <div className="relative">
                   <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input type="number" placeholder="0" value={formData.overtimeRate} onChange={(e) => setFormData({ ...formData, overtimeRate: e.target.value })} className="pl-9" />
+                  <Input type="number" placeholder="0" {...register('overtimeRate')} className="pl-9" />
                 </div>
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Contractor (if applicable)</Label>
-                <Input placeholder="Contractor name" value={formData.contractor} onChange={(e) => setFormData({ ...formData, contractor: e.target.value })} />
+                <Input placeholder="Contractor name" {...register('contractor')} />
               </div>
               <div className="space-y-2">
                 <Label>Project Assignment</Label>
-                <Select value={formData.project || 'none'} onValueChange={(v) => setFormData({ ...formData, project: v === 'none' ? '' : v })}>
+                <Select onValueChange={(v) => setValue('project', v === 'none' ? '' : v)} defaultValue={watch('project') || 'none'}>
                   <SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">Unassigned</SelectItem>
@@ -440,11 +505,11 @@ export default function LabourPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Bank Name</Label>
-                <Input placeholder="Bank name" value={formData.bankName} onChange={(e) => setFormData({ ...formData, bankName: e.target.value })} />
+                <Input placeholder="Bank name" {...register('bankName')} />
               </div>
               <div className="space-y-2">
                 <Label>Bank Account Number</Label>
-                <Input placeholder="XXXX-XXXX-XXXX" value={formData.bankAccount} onChange={(e) => setFormData({ ...formData, bankAccount: e.target.value })} />
+                <Input placeholder="XXXX-XXXX-XXXX" {...register('bankAccount')} />
               </div>
             </div>
           </CardContent>
@@ -452,7 +517,7 @@ export default function LabourPage() {
 
         <div className="flex justify-end gap-3">
           <Button variant="outline" onClick={() => setViewMode(isEdit ? 'detail' : 'list')}>Cancel</Button>
-          <Button onClick={() => setViewMode(isEdit ? 'detail' : 'list')}>
+          <Button onClick={handleSubmit(onSubmit)}>
             <CheckCircle2 className="w-4 h-4 mr-2" />{isEdit ? 'Save Changes' : 'Register Labour'}
           </Button>
         </div>

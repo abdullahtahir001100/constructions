@@ -1,6 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { PageLoader } from '@/components/ui/page-loader';
 import { Button } from '@/components/ui/button';
@@ -16,6 +19,23 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import Link from 'next/link';
 import { Users, Plus, Search, Mail, Phone, Calendar, Building2, UserPlus, Eye, Trash2, Download, IndianRupee, Briefcase, ArrowUpRight as Edit, LayoutGrid, List } from 'lucide-react';
 import { mockEmployees, mockDepartments, mockDesignations } from '@/lib/mock-data';
+
+const employeeSchema = z.object({
+  firstName: z.string().min(2, 'First name must be at least 2 characters'),
+  lastName: z.string().min(2, 'Last name required'),
+  email: z.string().email('Invalid email'),
+  phone: z.string().min(10, 'Phone must be at least 10 digits'),
+  department: z.string().min(1, 'Department required'),
+  designation: z.string().min(1, 'Designation required'),
+  doj: z.string().min(1, 'Date of joining required'),
+  bankName: z.string().optional(),
+  bankAccount: z.string().optional(),
+  address: z.string().optional(),
+  emergencyContact: z.string().optional(),
+  status: z.enum(['active', 'inactive']),
+});
+
+type EmployeeFormData = z.infer<typeof employeeSchema>;
 
 const statusColors: Record<string, string> = {
   active: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-400',
@@ -33,6 +53,24 @@ export default function EmployeesPage() {
   const [viewMode, setViewMode] = useState<'list' | 'detail' | 'add' | 'edit'>('list');
   const [displayMode, setDisplayMode] = useState<'card' | 'table'>('card');
 
+  const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm<EmployeeFormData>({
+    resolver: zodResolver(employeeSchema),
+    defaultValues: {
+      firstName: '',
+      lastName: '',
+      email: '',
+      phone: '',
+      department: '',
+      designation: '',
+      doj: '',
+      bankName: '',
+      bankAccount: '',
+      address: '',
+      emergencyContact: '',
+      status: 'active',
+    },
+  });
+
   useEffect(() => {
     const t = setTimeout(() => setInitialLoading(false), 500);
     return () => clearTimeout(t);
@@ -46,6 +84,25 @@ export default function EmployeesPage() {
   });
 
   const selected = mockEmployees.find(e => e.id === selectedEmployee);
+
+  useEffect(() => {
+    if ((viewMode === 'add' || viewMode === 'edit') && viewMode === 'edit' && selected) {
+      reset({
+        firstName: selected.firstName,
+        lastName: selected.lastName,
+        email: selected.email,
+        phone: selected.phone,
+        department: selected.department,
+        designation: selected.designation,
+        doj: selected.doj,
+        bankName: selected.bankName || '',
+        bankAccount: selected.bankAccount || '',
+        address: selected.address || '',
+        emergencyContact: selected.emergencyContact || '',
+        status: selected.status === 'active' || selected.status === 'inactive' ? selected.status : 'active',
+      });
+    }
+  }, [viewMode, selected, reset]);
 
   // Employee Detail View
   if (viewMode === 'detail' && selected) {
@@ -150,6 +207,10 @@ export default function EmployeesPage() {
 
   // Add/Edit Employee View
   if (viewMode === 'add' || viewMode === 'edit') {
+    const onSubmit = (data: EmployeeFormData) => {
+      setViewMode('list');
+    };
+
     return (
       <div className="space-y-6 animate-fade-in max-w-full">
         {initialLoading && <PageLoader />}
@@ -163,12 +224,34 @@ export default function EmployeesPage() {
             <div>
               <h3 className="text-base font-semibold mb-4">Personal Information</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2"><Label>First Name</Label><InputUnderline placeholder="First name" defaultValue={viewMode === 'edit' && selected ? selected.firstName : ''} /></div>
-                <div className="space-y-2"><Label>Last Name</Label><InputUnderline placeholder="Last name" defaultValue={viewMode === 'edit' && selected ? selected.lastName : ''} /></div>
-                <div className="space-y-2"><Label>Email</Label><InputUnderline type="email" placeholder="email@company.com" defaultValue={viewMode === 'edit' && selected ? selected.email : ''} /></div>
-                <div className="space-y-2"><Label>Phone</Label><InputUnderline placeholder="+91 XXXXX XXXXX" defaultValue={viewMode === 'edit' && selected ? selected.phone : ''} /></div>
-                <div className="space-y-2 md:col-span-2"><Label>Address</Label><Textarea placeholder="Full address" defaultValue={viewMode === 'edit' && selected ? selected.address : ''} /></div>
-                <div className="space-y-2"><Label>Emergency Contact</Label><InputUnderline placeholder="+91 XXXXX XXXXX" defaultValue={viewMode === 'edit' && selected ? selected.emergencyContact : ''} /></div>
+                <div className="space-y-2">
+                  <Label>First Name</Label>
+                  <InputUnderline placeholder="First name" {...register('firstName')} />
+                  {errors.firstName && <p className="text-xs text-destructive">{errors.firstName.message}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label>Last Name</Label>
+                  <InputUnderline placeholder="Last name" {...register('lastName')} />
+                  {errors.lastName && <p className="text-xs text-destructive">{errors.lastName.message}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label>Email</Label>
+                  <InputUnderline type="email" placeholder="email@company.com" {...register('email')} />
+                  {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label>Phone</Label>
+                  <InputUnderline placeholder="+91 XXXXX XXXXX" {...register('phone')} />
+                  {errors.phone && <p className="text-xs text-destructive">{errors.phone.message}</p>}
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <Label>Address</Label>
+                  <Textarea placeholder="Full address" {...register('address')} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Emergency Contact</Label>
+                  <InputUnderline placeholder="+91 XXXXX XXXXX" {...register('emergencyContact')} />
+                </div>
               </div>
             </div>
 
@@ -177,33 +260,41 @@ export default function EmployeesPage() {
             <div>
               <h3 className="text-base font-semibold mb-4">Employment Details</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2"><Label>Employee ID</Label><InputUnderline placeholder="EMP-XXX" defaultValue={viewMode === 'edit' && selected ? selected.id : ''} /></div>
-                <div className="space-y-2"><Label>Date of Joining</Label><InputUnderline type="date" defaultValue={viewMode === 'edit' && selected ? selected.doj : ''} /></div>
+                <div className="space-y-2">
+                  <Label>Employee ID</Label>
+                  <InputUnderline placeholder="EMP-XXX" defaultValue={viewMode === 'edit' && selected ? selected.id : ''} disabled />
+                </div>
+                <div className="space-y-2">
+                  <Label>Date of Joining</Label>
+                  <InputUnderline type="date" {...register('doj')} />
+                  {errors.doj && <p className="text-xs text-destructive">{errors.doj.message}</p>}
+                </div>
                 <div className="space-y-2">
                   <Label>Department</Label>
-                  <Select defaultValue={viewMode === 'edit' && selected ? selected.department : undefined}>
+                  <Select onValueChange={(v) => setValue('department', v)} defaultValue={viewMode === 'edit' && selected ? selected.department : undefined}>
                     <SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger>
                     <SelectContent>{mockDepartments.map((d) => <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>)}</SelectContent>
                   </Select>
+                  {errors.department && <p className="text-xs text-destructive">{errors.department.message}</p>}
                 </div>
                 <div className="space-y-2">
                   <Label>Designation</Label>
-                  <Select defaultValue={viewMode === 'edit' && selected ? selected.designation : undefined}>
+                  <Select onValueChange={(v) => setValue('designation', v)} defaultValue={viewMode === 'edit' && selected ? selected.designation : undefined}>
                     <SelectTrigger><SelectValue placeholder="Select designation" /></SelectTrigger>
                     <SelectContent>{mockDesignations.map((d) => <SelectItem key={d.id} value={d.title}>{d.title}</SelectItem>)}</SelectContent>
                   </Select>
+                  {errors.designation && <p className="text-xs text-destructive">{errors.designation.message}</p>}
                 </div>
                 <div className="space-y-2">
                   <Label>Status</Label>
-                  <Select defaultValue={viewMode === 'edit' && selected ? selected.status : 'active'}>
+                  <Select onValueChange={(v) => setValue('status', v as 'active' | 'inactive')} defaultValue={viewMode === 'edit' && selected ? (selected.status === 'active' || selected.status === 'inactive' ? selected.status : 'active') : 'active'}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="on-leave">On Leave</SelectItem>
                       <SelectItem value="inactive">Inactive</SelectItem>
-                      <SelectItem value="terminated">Terminated</SelectItem>
                     </SelectContent>
                   </Select>
+                  {errors.status && <p className="text-xs text-destructive">{errors.status.message}</p>}
                 </div>
               </div>
             </div>
@@ -213,8 +304,14 @@ export default function EmployeesPage() {
             <div>
               <h3 className="text-base font-semibold mb-4">Bank Details</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2"><Label>Bank Name</Label><InputUnderline placeholder="Bank name" defaultValue={viewMode === 'edit' && selected ? selected.bankName : ''} /></div>
-                <div className="space-y-2"><Label>Account Number</Label><InputUnderline placeholder="Account number" defaultValue={viewMode === 'edit' && selected ? selected.bankAccount : ''} /></div>
+                <div className="space-y-2">
+                  <Label>Bank Name</Label>
+                  <InputUnderline placeholder="Bank name" {...register('bankName')} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Account Number</Label>
+                  <InputUnderline placeholder="Account number" {...register('bankAccount')} />
+                </div>
               </div>
             </div>
 
@@ -233,7 +330,7 @@ export default function EmployeesPage() {
 
             <div className="flex justify-end gap-3 pt-4">
               <Button variant="outline" onClick={() => setViewMode('list')}>Cancel</Button>
-              <Button onClick={() => setViewMode('list')}>{viewMode === 'add' ? 'Add Employee' : 'Save Changes'}</Button>
+              <Button onClick={handleSubmit(onSubmit)}>{viewMode === 'add' ? 'Add Employee' : 'Save Changes'}</Button>
             </div>
           </CardContent>
         </Card>

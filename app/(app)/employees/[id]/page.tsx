@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
-import { ArrowLeft, IndianRupee, Building2, Briefcase, Mail, Calendar, TrendingDown, TrendingUp, Clock, Wallet, CreditCard, Gift, TriangleAlert as AlertTriangle, ArrowDownUp } from 'lucide-react';
+import { ArrowLeft, IndianRupee, Building2, Briefcase, Mail, Calendar, TrendingDown, TrendingUp, Clock, Wallet, CreditCard, Gift, TriangleAlert as AlertTriangle, ArrowDownUp, ArrowRightLeft } from 'lucide-react';
 import { mockEmployees } from '@/lib/mock-data';
 
 const statusColors: Record<string, string> = {
@@ -180,6 +180,11 @@ export default function EmployeeLedgerPage() {
           <Button variant="outline" onClick={() => router.push('/employees')}>
             <ArrowLeft className="w-4 h-4 mr-2" />Back
           </Button>
+          <Link href={`/employees/reassign?employee=${employee.id}`}>
+            <Button variant="outline" size="sm">
+              <ArrowRightLeft className="w-4 h-4 mr-2" />Reassign
+            </Button>
+          </Link>
           <div className="flex items-center gap-3">
             <Avatar className="h-12 w-12">
               <AvatarFallback className="text-lg bg-primary/10 text-primary font-bold">

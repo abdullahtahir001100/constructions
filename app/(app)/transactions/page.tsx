@@ -1,6 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,6 +29,22 @@ import { mockTransactions } from '@/lib/mock-data';
 import { PageLoader } from '@/components/ui/page-loader';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
+const transactionSchema = z.object({
+  date: z.string().min(1, 'Date is required'),
+  account: z.string().min(1, 'Account is required'),
+  project: z.string().optional(),
+  particular: z.string().min(1, 'Particular is required'),
+  reference: z.string().optional(),
+  debit: z.coerce.number().min(0, 'Debit must be >= 0'),
+  credit: z.coerce.number().min(0, 'Credit must be >= 0'),
+  narration: z.string().optional(),
+}).refine((data) => data.debit > 0 || data.credit > 0, {
+  message: 'At least one of debit or credit must be greater than 0',
+  path: ['debit'],
+});
+
+type TransactionFormData = z.infer<typeof transactionSchema>;
+
 type ViewMode = 'list' | 'detail' | 'add';
 
 export default function TransactionsPage() {
@@ -44,6 +63,20 @@ export default function TransactionsPage() {
   const [selectedTx, setSelectedTx] = useState<typeof mockTransactions[0] | null>(null);
   const [loading, setLoading] = useState(false);
   const [displayMode, setDisplayMode] = useState<'card' | 'table'>('card');
+
+  const { register, handleSubmit, setValue, reset, formState: { errors } } = useForm<TransactionFormData>({
+    resolver: zodResolver(transactionSchema),
+    defaultValues: {
+      date: new Date().toISOString().split('T')[0],
+      account: '',
+      project: '',
+      particular: '',
+      reference: '',
+      debit: 0,
+      credit: 0,
+      narration: '',
+    },
+  });
 
   const transactions = mockTransactions;
 
@@ -79,6 +112,10 @@ export default function TransactionsPage() {
 
   // ==================== RENDER: ADD ====================
   if (viewMode === 'add') {
+    const onSubmit = (data: TransactionFormData) => {
+      handleBack();
+    };
+
     return (
       <div className="space-y-6">
         {initialLoading && <PageLoader />}
@@ -97,17 +134,21 @@ export default function TransactionsPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-2">
                 <label className="text-sm font-medium">Date</label>
-                <Input type="date" defaultValue={new Date().toISOString().split('T')[0]} />
+                <Input type="date" {...register('date')} />
+                {errors.date && <p className="text-xs text-destructive">{errors.date.message}</p>}
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Account</label>
-                <Select><SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger>
+                <Select onValueChange={(v) => setValue('account', v)}>
+                  <SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger>
                   <SelectContent>{uniqueAccounts.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
                 </Select>
+                {errors.account && <p className="text-xs text-destructive">{errors.account.message}</p>}
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Project</label>
-                <Select><SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
+                <Select onValueChange={(v) => setValue('project', v)}>
+                  <SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
                   <SelectContent>{uniqueProjects.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
@@ -115,33 +156,36 @@ export default function TransactionsPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className="text-sm font-medium">Particular</label>
-                <Input placeholder="Enter particulars" />
+                <Input placeholder="Enter particulars" {...register('particular')} />
+                {errors.particular && <p className="text-xs text-destructive">{errors.particular.message}</p>}
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Reference</label>
-                <Input placeholder="Reference number (optional)" />
+                <Input placeholder="Reference number (optional)" {...register('reference')} />
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className="text-sm font-medium">Debit Amount</label>
-                <Input type="number" placeholder="0.00" />
+                <Input type="number" placeholder="0.00" {...register('debit')} />
+                {errors.debit && <p className="text-xs text-destructive">{errors.debit.message}</p>}
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Credit Amount</label>
-                <Input type="number" placeholder="0.00" />
+                <Input type="number" placeholder="0.00" {...register('credit')} />
+                {errors.credit && <p className="text-xs text-destructive">{errors.credit.message}</p>}
               </div>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">Narration</label>
-              <Input placeholder="Enter narration or description" />
+              <Input placeholder="Enter narration or description" {...register('narration')} />
             </div>
           </CardContent>
         </Card>
 
         <div className="flex items-center gap-3 justify-end">
           <Button variant="outline" onClick={handleBack}>Cancel</Button>
-          <Button onClick={handleBack}>Save Transaction</Button>
+          <Button onClick={handleSubmit(onSubmit)}>Save Transaction</Button>
         </div>
       </div>
     );

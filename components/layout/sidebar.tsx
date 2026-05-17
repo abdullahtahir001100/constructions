@@ -31,6 +31,7 @@ import {
   Calculator,
   FileText,
   Receipt as ReceiptIcon,
+  Bookmark,
 } from 'lucide-react';
 
 interface SubItem {
@@ -49,6 +50,7 @@ const navigation: NavItem[] = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { name: 'Projects', href: '/projects', icon: Building2 },
   { name: 'Plots', href: '/plots', icon: MapPin },
+  { name: 'Bookings', href: '/bookings', icon: Bookmark },
   {
     name: 'HR & Employees',
     href: '/employees',

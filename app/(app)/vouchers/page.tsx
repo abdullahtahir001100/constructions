@@ -1,6 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { mockVouchers } from '@/lib/mock-data';
 import { PageLoader } from '@/components/ui/page-loader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -92,6 +95,21 @@ function cloneLineItem(src: LineItem): LineItem {
   return { ...src, id: crypto.randomUUID() };
 }
 
+// ---------- Zod Schema ----------
+
+const voucherSchema = z.object({
+  type: z.enum(['payment', 'receipt', 'journal', 'contra']),
+  date: z.string().min(1, 'Date is required'),
+  payee: z.string().min(1, 'Payee / Party is required'),
+  project: z.string().min(1, 'Project is required'),
+  description: z.string().optional(),
+}).refine(() => {
+  // Line items balance validation is handled inline in the UI
+  return true;
+}, { message: 'Debits must equal credits' });
+
+type VoucherFormData = z.infer<typeof voucherSchema>;
+
 // ---------- Component ----------
 
 export default function VouchersPage() {
@@ -116,6 +134,17 @@ export default function VouchersPage() {
   const [formDescription, setFormDescription] = useState('');
   const [formLineItems, setFormLineItems] = useState<LineItem[]>([emptyLineItem(), emptyLineItem()]);
   const [formStep, setFormStep] = useState(1); // 1, 2, or 3
+
+  const { register, handleSubmit, setValue, reset, formState: { errors } } = useForm<VoucherFormData>({
+    resolver: zodResolver(voucherSchema),
+    defaultValues: {
+      type: 'payment',
+      date: new Date().toISOString().split('T')[0],
+      payee: '',
+      project: '',
+      description: '',
+    },
+  });
 
   // ---------- Derived ----------
 
@@ -150,6 +179,13 @@ export default function VouchersPage() {
     setFormDescription('');
     setFormLineItems([emptyLineItem(), emptyLineItem()]);
     setFormStep(1);
+    reset({
+      type: 'payment',
+      date: new Date().toISOString().split('T')[0],
+      payee: '',
+      project: '',
+      description: '',
+    });
     setViewMode('add');
   }
 
@@ -161,6 +197,13 @@ export default function VouchersPage() {
     setFormDescription(v.description);
     setFormLineItems(v.items.map(item => ({ id: crypto.randomUUID(), ...item })));
     setSelectedVoucher(v);
+    reset({
+      type: v.type,
+      date: v.date,
+      payee: v.payee,
+      project: v.project,
+      description: v.description,
+    });
     setViewMode('edit');
   }
 
@@ -191,7 +234,7 @@ export default function VouchersPage() {
     setViewMode('list');
   }
 
-  function handleSubmit() {
+  function onFormSubmit(data: VoucherFormData) {
     setViewMode('list');
   }
 
@@ -208,6 +251,13 @@ export default function VouchersPage() {
     setFormDescription('');
     setFormLineItems([emptyLineItem(), emptyLineItem()]);
     setFormStep(1);
+    reset({
+      type: 'payment',
+      date: new Date().toISOString().split('T')[0],
+      payee: '',
+      project: '',
+      description: '',
+    });
   }
 
   // ---------- Render: List ----------
@@ -713,17 +763,19 @@ export default function VouchersPage() {
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label className="text-sm font-medium">Date</Label>
-                      <Input type="date" value={formDate} onChange={(e) => setFormDate(e.target.value)} className="h-10" />
+                      <Input type="date" {...register('date')} className="h-10" />
+                      {errors.date && <p className="text-xs text-destructive">{errors.date.message}</p>}
                     </div>
                     <div className="space-y-2">
                       <Label className="text-sm font-medium">Payee / Party</Label>
-                      <Input placeholder="Enter party name" value={formPayee} onChange={(e) => setFormPayee(e.target.value)} className="h-10" />
+                      <Input placeholder="Enter party name" {...register('payee')} className="h-10" />
+                      {errors.payee && <p className="text-xs text-destructive">{errors.payee.message}</p>}
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label className="text-sm font-medium">Project</Label>
-                      <Select value={formProject} onValueChange={setFormProject}>
+                      <Select onValueChange={(v) => setValue('project', v)} defaultValue={formProject || undefined}>
                         <SelectTrigger className="h-10"><SelectValue placeholder="Select project" /></SelectTrigger>
                         <SelectContent>
                           {projects.map(p => (
@@ -731,10 +783,11 @@ export default function VouchersPage() {
                           ))}
                         </SelectContent>
                       </Select>
+                      {errors.project && <p className="text-xs text-destructive">{errors.project.message}</p>}
                     </div>
                     <div className="space-y-2">
                       <Label className="text-sm font-medium">Description</Label>
-                      <Input placeholder="Voucher description..." value={formDescription} onChange={(e) => setFormDescription(e.target.value)} className="h-10" />
+                      <Input placeholder="Voucher description..." {...register('description')} className="h-10" />
                     </div>
                   </div>
                 </CardContent>
@@ -980,7 +1033,7 @@ export default function VouchersPage() {
                 </div>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <Button
-                    onClick={handleSubmit}
+                    onClick={handleSubmit(onFormSubmit)}
                     disabled={!isBalanced}
                     className="flex-1 h-12 text-base font-semibold bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg shadow-primary/25 transition-all duration-200 gap-2"
                   >

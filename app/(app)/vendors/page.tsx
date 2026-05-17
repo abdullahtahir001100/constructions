@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { mockVendors } from '@/lib/mock-data';
 import { PageLoader } from '@/components/ui/page-loader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -202,7 +203,7 @@ export default function VendorsPage() {
               <CardContent className="p-5">
                 <div className="flex items-start justify-between mb-3">
                   <div>
-                    <h3 className="font-semibold text-base">{vendor.name}</h3>
+                    <h3 className="font-semibold text-base"><Link href={`/vendors/${vendor.id}`} className="hover:text-primary hover:underline">{vendor.name}</Link></h3>
                     <p className="text-xs text-muted-foreground">
                       {vendor.contactPerson}
                     </p>
@@ -298,7 +299,7 @@ export default function VendorsPage() {
                 <TableBody>
                   {filtered.map((vendor) => (
                     <TableRow key={vendor.id} className="cursor-pointer hover:bg-muted/30">
-                      <TableCell className="font-medium text-sm">{vendor.name}</TableCell>
+                      <TableCell className="font-medium text-sm"><Link href={`/vendors/${vendor.id}`} className="hover:text-primary hover:underline">{vendor.name}</Link></TableCell>
                       <TableCell><Badge variant="outline" className="text-xs">{vendor.category}</Badge></TableCell>
                       <TableCell className="text-sm">{vendor.contactPerson}</TableCell>
                       <TableCell className="text-sm">{vendor.phone}</TableCell>

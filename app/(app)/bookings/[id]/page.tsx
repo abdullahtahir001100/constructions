@@ -678,7 +678,7 @@ export default function BookingDetailPage() {
                 {voucherLinks.map((v) => (
                   <TableRow key={v.id} className="hover:bg-muted/30">
                     <TableCell className="text-sm font-medium">
-                      <Link href="/vouchers" className="hover:text-primary hover:underline font-mono">
+                      <Link href={`/vouchers/${v.id}`} className="hover:text-primary hover:underline font-mono">
                         {v.id}
                       </Link>
                     </TableCell>

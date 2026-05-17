@@ -9,7 +9,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ArrowLeft, IndianRupee, HardHat, UserCheck, UserX, Clock, Timer, Wallet, CreditCard, TriangleAlert as AlertTriangle, ArrowDownUp, Calendar, TrendingDown, TrendingUp } from 'lucide-react';
-import { mockLabour, mockAdvances, mockAttendance } from '@/lib/mock-data';
+import { mockLabour, mockAdvances, mockAttendance, mockProjects, mockVendors } from '@/lib/mock-data';
+
+const getProjectId = (name: string) => mockProjects.find(p => p.name === name)?.id || '';
+const getVendorId = (name: string) => mockVendors.find(v => v.name === name)?.id || '';
 
 const tradeColors: Record<string, string> = {
   mason: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/30 dark:text-orange-400',
@@ -199,7 +202,7 @@ export default function LabourLedgerPage() {
               <span>&middot;</span>
               <Badge className={tradeColors[labourer.trade] || tradeColors.other} variant="outline">{labourer.trade}</Badge>
               <span>&middot;</span>
-              <span>{labourer.project || 'Unassigned'}</span>
+              <span>{labourer.project ? <Link href={`/projects/${getProjectId(labourer.project)}`} className="hover:text-primary hover:underline">{labourer.project}</Link> : 'Unassigned'}</span>
               <span>&middot;</span>
               <Badge variant={labourer.status === 'active' ? 'default' : 'secondary'} className={`text-xs ${labourer.status === 'active' ? 'bg-emerald-600' : ''}`}>
                 {labourer.status}
@@ -289,7 +292,7 @@ export default function LabourLedgerPage() {
               <Calendar className="w-4 h-4 text-muted-foreground" />
               <div>
                 <p className="text-xs text-muted-foreground">Project</p>
-                <p className="font-medium">{labourer.project || 'Unassigned'}</p>
+                <p className="font-medium">{labourer.project ? <Link href={`/projects/${getProjectId(labourer.project)}`} className="hover:text-primary hover:underline">{labourer.project}</Link> : 'Unassigned'}</p>
               </div>
             </div>
           </div>
@@ -301,7 +304,7 @@ export default function LabourLedgerPage() {
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Contractor</p>
-              <p className="font-medium">{labourer.contractor || 'Direct'}</p>
+              <p className="font-medium">{labourer.contractor ? (getVendorId(labourer.contractor) ? <Link href={`/vendors/${getVendorId(labourer.contractor)}`} className="hover:text-primary hover:underline">{labourer.contractor}</Link> : labourer.contractor) : 'Direct'}</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Aadhaar</p>

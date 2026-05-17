@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { mockPlots, mockProjects } from '@/lib/mock-data';
 import { PageLoader } from '@/components/ui/page-loader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -59,6 +60,11 @@ function formatCurrency(amount: number): string {
   if (amount >= 10000000) return `\u20B9${(amount / 10000000).toFixed(2)}Cr`;
   if (amount >= 100000) return `\u20B9${(amount / 100000).toFixed(1)}L`;
   return `\u20B9${amount.toLocaleString('en-IN')}`;
+}
+
+function generateBuyerId(name: string): string {
+  const seed = name.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+  return `BUY-${String(seed % 1000).padStart(3, '0')}`;
 }
 
 export default function PlotsPage() {
@@ -357,7 +363,7 @@ export default function PlotsPage() {
                   <div className="flex items-start justify-between mb-3">
                     <div>
                       <h3 className="font-semibold text-lg">{plot.number}</h3>
-                      <p className="text-xs text-muted-foreground">{plot.project}</p>
+                      <p className="text-xs text-muted-foreground"><Link href={`/projects/${plot.projectId}`} className="hover:text-primary hover:underline">{plot.project}</Link></p>
                     </div>
                     <Badge className={statusColors[plot.status]} variant="outline">{plot.status.replace('-', ' ')}</Badge>
                   </div>
@@ -387,7 +393,7 @@ export default function PlotsPage() {
                   {plot.bookedBy && (
                     <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
                       <User className="w-3.5 h-3.5" />
-                      <span>Booked by: <span className="font-medium text-foreground">{plot.bookedBy}</span></span>
+                      <span>Booked by: <Link href={`/buyers/${generateBuyerId(plot.bookedBy)}`} className="font-medium text-foreground hover:text-primary hover:underline">{plot.bookedBy}</Link></span>
                     </div>
                   )}
                   <div className="pt-3 border-t flex items-center gap-2">
@@ -671,7 +677,7 @@ export default function PlotsPage() {
               <h1 className="text-2xl font-bold tracking-tight">Plot {selectedPlot.number}</h1>
               <Badge className={statusColors[selectedPlot.status]} variant="outline">{selectedPlot.status.replace('-', ' ')}</Badge>
             </div>
-            <p className="text-muted-foreground">{selectedPlot.project}</p>
+            <p className="text-muted-foreground"><Link href={`/projects/${selectedPlot.projectId}`} className="hover:text-primary hover:underline">{selectedPlot.project}</Link></p>
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={() => handleGoToEdit(selectedPlot)}>
@@ -720,7 +726,7 @@ export default function PlotsPage() {
               </div>
               <div className="flex items-center justify-between py-2 border-b">
                 <span className="text-sm text-muted-foreground">Project</span>
-                <span className="text-sm font-medium">{selectedPlot.project}</span>
+                <span className="text-sm font-medium"><Link href={`/projects/${selectedPlot.projectId}`} className="hover:text-primary hover:underline">{selectedPlot.project}</Link></span>
               </div>
               <div className="flex items-center justify-between py-2 border-b">
                 <span className="text-sm text-muted-foreground">Area</span>
@@ -793,7 +799,7 @@ export default function PlotsPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-y-4 gap-x-8">
                 <div className="flex items-center justify-between py-2 border-b">
                   <span className="text-sm text-muted-foreground">Booked By</span>
-                  <span className="text-sm font-medium">{selectedPlot.bookedBy}</span>
+                  <span className="text-sm font-medium"><Link href={`/buyers/${generateBuyerId(selectedPlot.bookedBy)}`} className="hover:text-primary hover:underline">{selectedPlot.bookedBy}</Link></span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b">
                   <span className="text-sm text-muted-foreground">Booking Date</span>

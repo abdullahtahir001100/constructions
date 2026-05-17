@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { mockProjects } from '@/lib/mock-data';
 import { PageLoader } from '@/components/ui/page-loader';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -167,7 +168,7 @@ export default function ProjectsPage() {
               <CardContent className="p-5">
                 <div className="flex items-start justify-between mb-4">
                   <div>
-                    <h3 className="font-semibold text-lg">{project.name}</h3>
+                    <h3 className="font-semibold text-lg"><Link href={`/projects/${project.id}`} className="hover:text-primary hover:underline">{project.name}</Link></h3>
                     <Badge className="mt-1 bg-muted text-muted-foreground" variant="secondary">
                       {project.code}
                     </Badge>
@@ -267,7 +268,7 @@ export default function ProjectsPage() {
                 <TableBody>
                   {filtered.map((project) => (
                     <TableRow key={project.id}>
-                      <TableCell className="font-medium text-sm">{project.name}</TableCell>
+                      <TableCell className="font-medium text-sm"><Link href={`/projects/${project.id}`} className="hover:text-primary hover:underline">{project.name}</Link></TableCell>
                       <TableCell className="text-sm font-mono">{project.code}</TableCell>
                       <TableCell className="text-sm">{project.location}</TableCell>
                       <TableCell><Badge className={statusColors[project.status]} variant="outline">{project.status}</Badge></TableCell>

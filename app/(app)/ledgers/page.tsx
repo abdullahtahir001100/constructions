@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { mockAccounts, mockTransactions } from '@/lib/mock-data';
 import { PageLoader } from '@/components/ui/page-loader';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -353,7 +354,7 @@ export default function LedgersPage() {
                 <CardContent className="p-5">
                   <div className="flex items-start justify-between mb-3">
                     <div>
-                      <h3 className="font-semibold text-base">{account.name}</h3>
+                      <h3 className="font-semibold text-base"><Link href={`/ledgers/${account.code}`} className="hover:text-primary hover:underline">{account.name}</Link></h3>
                       <p className="text-xs font-mono text-muted-foreground">{account.code}</p>
                     </div>
                     <Badge
@@ -389,7 +390,7 @@ export default function LedgersPage() {
                     {filtered.map((account) => (
                       <TableRow key={account.code}>
                         <TableCell className="font-mono text-sm">{account.code}</TableCell>
-                        <TableCell className="font-medium text-sm">{account.name}</TableCell>
+                        <TableCell className="font-medium text-sm"><Link href={`/ledgers/${account.code}`} className="hover:text-primary hover:underline">{account.name}</Link></TableCell>
                         <TableCell><Badge className={`${typeBadgeColors[account.type]} border-0 text-xs`} variant="outline">{account.type}</Badge></TableCell>
                         <TableCell className="text-sm text-right font-semibold">{'\u20B9'}{account.balance.toLocaleString()}</TableCell>
                       </TableRow>
@@ -550,7 +551,7 @@ export default function LedgersPage() {
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between mb-3">
                         <div>
-                          <h3 className="font-semibold text-sm">{t.account}</h3>
+                          <h3 className="font-semibold text-sm"><Link href={`/ledgers/${t.code}`} className="hover:text-primary hover:underline">{t.account}</Link></h3>
                           <p className="text-xs font-mono text-muted-foreground">{t.code}</p>
                         </div>
                       </div>
@@ -588,7 +589,7 @@ export default function LedgersPage() {
                         {trialBalanceData.map((t) => (
                           <TableRow key={t.code}>
                             <TableCell className="font-mono text-sm">{t.code}</TableCell>
-                            <TableCell className="font-medium text-sm">{t.account}</TableCell>
+                            <TableCell className="font-medium text-sm"><Link href={`/ledgers/${t.code}`} className="hover:text-primary hover:underline">{t.account}</Link></TableCell>
                             <TableCell className="text-sm text-right font-medium text-rose-600">{t.debit ? '\u20B9' + t.debit.toLocaleString() : '-'}</TableCell>
                             <TableCell className="text-sm text-right font-medium text-emerald-600">{t.credit ? '\u20B9' + t.credit.toLocaleString() : '-'}</TableCell>
                           </TableRow>
@@ -650,7 +651,7 @@ export default function LedgersPage() {
                     </TableRow>
                     {incomeAccounts.map((a) => (
                       <TableRow key={a.code}>
-                        <TableCell className="pl-8">{a.name}</TableCell>
+                        <TableCell className="pl-8"><Link href={`/ledgers/${a.code}`} className="hover:text-primary hover:underline">{a.name}</Link></TableCell>
                         <TableCell className="text-right">
                           {'\u20B9'}
                           {a.balance.toLocaleString()}
@@ -675,7 +676,7 @@ export default function LedgersPage() {
                     </TableRow>
                     {expenseAccounts.map((a) => (
                       <TableRow key={a.code}>
-                        <TableCell className="pl-8">{a.name}</TableCell>
+                        <TableCell className="pl-8"><Link href={`/ledgers/${a.code}`} className="hover:text-primary hover:underline">{a.name}</Link></TableCell>
                         <TableCell className="text-right">
                           {'\u20B9'}
                           {a.balance.toLocaleString()}
@@ -795,7 +796,7 @@ export default function LedgersPage() {
                     <TableBody>
                       {assetAccounts.map((a) => (
                         <TableRow key={a.code}>
-                          <TableCell className="pl-6">{a.name}</TableCell>
+                          <TableCell className="pl-6"><Link href={`/ledgers/${a.code}`} className="hover:text-primary hover:underline">{a.name}</Link></TableCell>
                           <TableCell className="text-right">
                             {'\u20B9'}
                             {a.balance.toLocaleString()}
@@ -827,7 +828,7 @@ export default function LedgersPage() {
                     <TableBody>
                       {liabilityAccounts.map((a) => (
                         <TableRow key={a.code}>
-                          <TableCell className="pl-6">{a.name}</TableCell>
+                          <TableCell className="pl-6"><Link href={`/ledgers/${a.code}`} className="hover:text-primary hover:underline">{a.name}</Link></TableCell>
                           <TableCell className="text-right">
                             {'\u20B9'}
                             {a.balance.toLocaleString()}
@@ -844,7 +845,7 @@ export default function LedgersPage() {
                       </TableRow>
                       {equityAccounts.map((a) => (
                         <TableRow key={a.code}>
-                          <TableCell className="pl-6">{a.name}</TableCell>
+                          <TableCell className="pl-6"><Link href={`/ledgers/${a.code}`} className="hover:text-primary hover:underline">{a.name}</Link></TableCell>
                           <TableCell className="text-right">
                             {'\u20B9'}
                             {a.balance.toLocaleString()}

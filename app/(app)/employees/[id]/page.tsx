@@ -198,7 +198,7 @@ export default function EmployeeLedgerPage() {
                 <span>&middot;</span>
                 <span>{employee.designation}</span>
                 <span>&middot;</span>
-                <span>{employee.department}</span>
+                <span><Link href="/employees/departments" className="hover:text-primary hover:underline">{employee.department}</Link></span>
                 <Badge className={statusColors[employee.status]} variant="outline">{employee.status.replace('-', ' ')}</Badge>
               </div>
             </div>
@@ -265,14 +265,14 @@ export default function EmployeeLedgerPage() {
               <Mail className="w-4 h-4 text-muted-foreground" />
               <div>
                 <p className="text-xs text-muted-foreground">Email</p>
-                <Link href={`/employees/${employee.id}`} className="font-medium text-primary hover:underline">{employee.email}</Link>
+                <span className="font-medium">{employee.email}</span>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Building2 className="w-4 h-4 text-muted-foreground" />
               <div>
                 <p className="text-xs text-muted-foreground">Department</p>
-                <p className="font-medium">{employee.department}</p>
+                <Link href="/employees/departments" className="font-medium hover:text-primary hover:underline">{employee.department}</Link>
               </div>
             </div>
             <div className="flex items-center gap-2">

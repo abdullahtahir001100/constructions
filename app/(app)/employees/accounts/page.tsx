@@ -12,7 +12,16 @@ import { Separator } from '@/components/ui/separator';
 import { InputUnderline } from '@/components/ui/input-underline';
 import { Textarea } from '@/components/ui/textarea';
 import { Calculator, Plus, Search, IndianRupee, ArrowUpRight as Edit, Eye, Trash2, ChevronRight, Receipt, FileText, Wallet, TrendingUp, Calendar } from 'lucide-react';
-import { mockExpenses, mockInvoices } from '@/lib/mock-data';
+import { mockExpenses, mockInvoices, mockEmployees, mockVendors } from '@/lib/mock-data';
+import Link from 'next/link';
+
+const getPaidByLink = (name: string) => {
+  const emp = mockEmployees.find(e => `${e.firstName} ${e.lastName}` === name);
+  if (emp) return `/employees/${emp.id}`;
+  const vendor = mockVendors.find(v => v.name === name || v.contactPerson === name);
+  if (vendor) return `/vendors/${vendor.id}`;
+  return null;
+};
 
 const expenseStatusColors: Record<string, string> = {
   approved: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-400',
@@ -97,7 +106,7 @@ export default function AccountsPage() {
               <Badge className={expenseStatusColors[selectedExpense.status]} variant="outline">{selectedExpense.status}</Badge>
               <div className="mt-4 pt-4 border-t space-y-3 text-sm text-left">
                 <div className="flex items-center justify-between"><span className="text-muted-foreground">Date</span><span className="font-medium">{selectedExpense.date}</span></div>
-                <div className="flex items-center justify-between"><span className="text-muted-foreground">Paid By</span><span className="font-medium">{selectedExpense.paidBy}</span></div>
+                <div className="flex items-center justify-between"><span className="text-muted-foreground">Paid By</span><span className="font-medium">{getPaidByLink(selectedExpense.paidBy) ? <Link href={getPaidByLink(selectedExpense.paidBy)!} className="hover:text-primary hover:underline">{selectedExpense.paidBy}</Link> : selectedExpense.paidBy}</span></div>
                 {selectedExpense.project && (
                   <div className="flex items-center justify-between"><span className="text-muted-foreground">Project</span><span className="font-medium">{selectedExpense.project}</span></div>
                 )}
@@ -115,7 +124,7 @@ export default function AccountsPage() {
                   <div><p className="text-muted-foreground">Amount</p><p className="font-medium text-rose-600">{'\u20B9'}{selectedExpense.amount.toLocaleString()}</p></div>
                   <div><p className="text-muted-foreground">Status</p><Badge className={expenseStatusColors[selectedExpense.status]} variant="outline">{selectedExpense.status}</Badge></div>
                   <div><p className="text-muted-foreground">Date</p><p className="font-medium">{selectedExpense.date}</p></div>
-                  <div><p className="text-muted-foreground">Paid By</p><p className="font-medium">{selectedExpense.paidBy}</p></div>
+                  <div><p className="text-muted-foreground">Paid By</p><p className="font-medium">{getPaidByLink(selectedExpense.paidBy) ? <Link href={getPaidByLink(selectedExpense.paidBy)!} className="hover:text-primary hover:underline">{selectedExpense.paidBy}</Link> : selectedExpense.paidBy}</p></div>
                 </div>
               </CardContent>
             </Card>
@@ -343,7 +352,7 @@ export default function AccountsPage() {
                       <Calendar className="w-3.5 h-3.5" />
                       <span>{exp.date}</span>
                     </div>
-                    <p className="text-xs text-muted-foreground">Paid by: {exp.paidBy}</p>
+                    <p className="text-xs text-muted-foreground">Paid by: {getPaidByLink(exp.paidBy) ? <Link href={getPaidByLink(exp.paidBy)!} className="hover:text-primary hover:underline">{exp.paidBy}</Link> : exp.paidBy}</p>
                     {exp.project && <p className="text-xs text-muted-foreground">Project: {exp.project}</p>}
                   </div>
 

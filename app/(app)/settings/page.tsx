@@ -13,6 +13,10 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { useTheme } from 'next-themes';
+import { useSidebar } from '../../../components/layout/sidebar-context';
+
+
 import {
   Settings,
   Building2,
@@ -90,11 +94,7 @@ const initialNotifications: NotificationSettings = {
   'meal-cost-alerts': true,
 };
 
-const initialAppearance: AppearanceSettings = {
-  theme: 'light',
-  collapsibleSidebar: true,
-  compactMode: false,
-};
+
 
 const mockUsers = [
   { id: '1', name: 'Admin User', email: 'admin@buildtrack.com', role: 'admin', status: 'active' },
@@ -145,20 +145,28 @@ export default function SettingsPage() {
   }, []);
   const [financial, setFinancial] = useState<FinancialSettings>(initialFinancial);
   const [notifications, setNotifications] = useState<NotificationSettings>(initialNotifications);
-  const [appearance, setAppearance] = useState<AppearanceSettings>(initialAppearance);
+  const [appearance, setAppearance] = useState({
+     theme: 'light',
+  collapsibleSidebar: true,
+  compactMode: false,
+  });
+ 
   const [users, setUsers] = useState(mockUsers);
   const [savedCompany, setSavedCompany] = useState(false);
   const [savedFinancial, setSavedFinancial] = useState(false);
+  const { collapsed, setCollapsed } = useSidebar();
+  
   const [savedNotifications, setSavedNotifications] = useState(false);
   const [savedAppearance, setSavedAppearance] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('staff');
+  // const [Theme,SetTheme] = useTheme();
+    const { theme, setTheme } = useTheme();
+  
 
-  const handleSaveCompany = () => {
-    setSavedCompany(true);
-    setTimeout(() => setSavedCompany(false), 2000);
-  };
+
+
 
   const handleSaveFinancial = () => {
     setSavedFinancial(true);
@@ -170,10 +178,7 @@ export default function SettingsPage() {
     setTimeout(() => setSavedNotifications(false), 2000);
   };
 
-  const handleSaveAppearance = () => {
-    setSavedAppearance(true);
-    setTimeout(() => setSavedAppearance(false), 2000);
-  };
+ 
 
   const handleInviteUser = () => {
     if (inviteEmail) {
@@ -195,6 +200,30 @@ export default function SettingsPage() {
     setUsers(
       users.map((u) => (u.id === userId ? { ...u, role: newRole } : u))
     );
+  };
+     const handleSaveCompany = () => {
+    setSavedCompany(true);
+    setTimeout(() => setSavedCompany(false), 5000);
+   
+  }; 
+  const handleSaveAppearance = () => {
+    setSavedAppearance(true);
+    setTimeout(() => setSavedAppearance(false), 2000);
+       if (appearance.theme === 'dark') {
+      setTheme('dark');
+    }
+    else if(appearance.theme === 'system'){
+      setTheme('system')
+    }
+    else{
+    setTheme('light')
+    }
+     if (appearance.collapsibleSidebar === true && collapsed === false) {
+      setCollapsed(!collapsed)
+     }
+       if (appearance.collapsibleSidebar === false && collapsed === true) {
+      setCollapsed(!collapsed)
+     }
   };
 
   return (
